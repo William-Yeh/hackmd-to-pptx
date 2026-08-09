@@ -627,6 +627,30 @@ def highlight_code(code, lang, colors):
     
     return merged
 
+def split_outside_fences(text, separator):
+    """Split `text` on lines exactly equal to `separator`, ignoring fenced code.
+
+    A separator line inside a fenced block is code content, so splitting on it
+    would both invent a slide boundary and tear the fence in half — which
+    silently drops the block, since the parser never sees a closing fence.
+
+    Recognizes ``` fences only, matching `parse_slide` and SYNTAX.md.
+    """
+    parts = []
+    current = []
+    in_fence = False
+    for line in text.split('\n'):
+        if line.strip().startswith('```'):
+            in_fence = not in_fence
+        elif not in_fence and line.strip() == separator:
+            parts.append('\n'.join(current))
+            current = []
+            continue
+        current.append(line)
+    parts.append('\n'.join(current))
+    return parts
+
+
 class _SlidesWithStyle(list):
     """List subclass that carries parsed CSS overrides alongside the slides.
 
@@ -649,8 +673,8 @@ def parse_markdown(content):
     style_text, content = extract_style_block(content)
     style_overrides = parse_style_block(style_text) if style_text else {}
 
-    # Split by major sections (---)
-    sections = re.split(r'\n---\n', content)
+    # Split by major sections (---), leaving fenced code untouched
+    sections = split_outside_fences(content, '---')
     slides = _SlidesWithStyle()
     slides.style_overrides = style_overrides
     current_section = None
@@ -658,7 +682,7 @@ def parse_markdown(content):
     
     for section in sections:
         # Split by sub-slides (----)
-        sub_slides = re.split(r'\n----\n', section)
+        sub_slides = split_outside_fences(section, '----')
         
         for i, slide_content in enumerate(sub_slides):
             slide = parse_slide(slide_content.strip())

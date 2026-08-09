@@ -173,4 +173,37 @@ class TestParseMarkdown:
         assert len(slides) >= 8
 
 
+class TestSeparatorsInsideCodeFences:
+    """`---`/`----` inside a fenced block is code, not a slide boundary.
+
+    SYNTAX.md promises fenced content is preserved verbatim; splitting on it
+    also tears the fence in half, so the code block is silently dropped.
+    """
+
+    def test_section_separator_in_fence_does_not_split(self):
+        md = "## Config\n\n```yaml\na: 1\n---\nb: 2\n```"
+        slides = parse_markdown(md)
+        assert len(slides) == 1
+
+    def test_slide_separator_in_fence_does_not_split(self):
+        md = "## Config\n\n```yaml\na: 1\n----\nb: 2\n```"
+        slides = parse_markdown(md)
+        assert len(slides) == 1
+
+    def test_fenced_code_survives_separator(self):
+        md = "## Config\n\n```yaml\na: 1\n---\nb: 2\n```"
+        blocks = [c for c in parse_markdown(md)[0]["content"] if c["type"] == "codeblock"]
+        assert len(blocks) == 1
+        assert blocks[0]["content"] == "a: 1\n---\nb: 2"
+
+    def test_real_separators_still_split_around_a_fence(self):
+        md = "# One\n\n```yaml\n---\n```\n\n---\n\n# Two"
+        slides = parse_markdown(md)
+        assert [s["title"] for s in slides] == ["# One", "# Two"]
+
+    def test_separator_between_two_fences_still_splits(self):
+        md = "# One\n\n```py\nx = 1\n```\n\n---\n\n```py\ny = 2\n```\n\n# Two"
+        assert len(parse_markdown(md)) == 2
+
+
 from pathlib import Path
