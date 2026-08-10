@@ -40,6 +40,24 @@ New section starts here.
 
 **Output:** Two collapsible sections, each containing slides.
 
+### Separators Inside Code Fences
+
+A `---` or `----` line inside a ` ``` ` fenced code block is **code, not a separator**. It does not start a new slide or section, so you can show HackMD/Marp markup, multi-document YAML, or a shell heredoc on a slide without splitting the deck:
+
+````markdown
+## Config sample
+
+```yaml
+service: api
+---
+replicas: 3
+```
+````
+
+That whole block is one slide, and the `---` renders as part of the code.
+
+**Backtick fences only.** Fence tracking recognizes ` ``` `. Tilde fences (`~~~`) are **not** recognized, so a `---` inside a `~~~` block *is* still treated as a slide separator — it will split the deck and the block's contents will not render. Use backtick fences.
+
 ### YAML Frontmatter (Auto-Stripped)
 
 If your markdown has YAML frontmatter, it will be automatically stripped:
@@ -454,6 +472,8 @@ Can span multiple lines.
 
 **Warning:** `---` is a slide separator, NOT a horizontal rule.
 
+Two exceptions leave a `---` alone: the first pair, which is YAML frontmatter (see **YAML Frontmatter**), and any `---` inside a ` ``` ` fenced code block (see **Separators Inside Code Fences**).
+
 For visual separation, use empty lines or plain text.
 
 ## Advanced Formatting
@@ -683,6 +703,7 @@ GitHub: github.com/yourname
 - Animations (add manually in PowerPoint)
 - Footnotes (use speaker notes)
 - Block quotes `>` (use plain text)
+- Tilde code fences `~~~` (use ` ``` ` — a `---` inside a `~~~` block still splits the deck)
 
 ### Partial Support
 
@@ -872,7 +893,8 @@ Retention improved with new features.
 
 ## See Also
 
-- **SKILL.md** - Main skill documentation
-- **SETUP.md** - Installation and configuration
+- **skill/SKILL.md** - Main skill documentation
+- **README.md** - Installation and configuration
 - **TROUBLESHOOTING.md** - Common issues and fixes
+- **skill/references/mode-slide-de-ai.md** - 簡報去 AI 味 rewrite mode contract
 - **examples/demo.md** - Working examples of all features

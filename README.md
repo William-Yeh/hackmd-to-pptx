@@ -17,6 +17,7 @@ Convert HackMD/Marp-style markdown slides to professional PowerPoint presentatio
 - **Slide Master** — Edit once, apply to all slides
 - **Custom Themes** — Configure colors and fonts via JSON/YAML
 - **HackMD `<style>` Blocks** — Top-of-deck CSS is translated to PowerPoint run properties (font size, color, weight) with a WCAG contrast guard
+- **簡報去 AI 味** — Rewrite an AI-assisted deck to sound naturally spoken, with a per-slide Before/After comparison and deterministic preservation checks
 
 
 ## Installation
@@ -54,6 +55,9 @@ uv run skill/scripts/convert.py input.md output.pptx
 
 # Output name defaults to input.pptx
 uv run skill/scripts/convert.py presentation.md
+
+# Check a deck's structure (exit 1 on findings)
+uv run skill/scripts/validate_deck.py presentation.md
 ```
 
 ### Try the Example
@@ -95,6 +99,24 @@ Flags:
 - `--no-toc` — suppress the Table of Contents slide.
 
 The first deck's frontmatter and `<style>` block (if any) are carried over to the merged file, and `convert.py` translates the supported CSS subset into PowerPoint run properties. See [skill/SKILL.md](skill/SKILL.md) for the supported selectors/properties and full input requirements.
+
+### 簡報去 AI 味 (De-AI a Deck)
+
+Ask the skill for `簡報去 AI 味` to rewrite an AI-assisted deck so it sounds like a person presenting it. The mode judges each line by what it is doing for the audience rather than by a phrase blacklist — translated filler like 「你帶走」 or "What you take away" gets rewritten, while functional fragments like 「三個限制」 or `Why now?` stay.
+
+It returns a per-slide Before/After comparison (with rationale, note changes, visual recommendations, and warnings) plus one converter-ready deck. Each slide keeps its original language, technical terms are left alone, and facts are never invented — missing examples are marked `[需要案例]` in the comparison only.
+
+This mode runs **only** on an explicit `簡報去 AI 味` request; ordinary conversion and merging never rewrite prose.
+
+Structural and preservation checks are deterministic and scriptable. The validator works on **any** deck, not just rewritten ones — it's useful on hand-written decks too:
+
+```bash
+uv run skill/scripts/validate_deck.py rewritten.md
+```
+
+It exits non-zero when an editorial marker leaks into the deck, when screen copy is stranded below a `note:` (which the converter would silently narrate instead of display), or — via `validate_rewrite(before, after)` — when a URL, number, date, code span, or 「…」 quotation was lost or invented.
+
+Coverage is deliberately partial: names, product names, and non-numeric table cells are **not** machine-checked, since detecting them needs the same judgment the checker refuses to make. A clean report means nothing was found, not that nothing was lost. See [skill/references/mode-slide-de-ai.md](skill/references/mode-slide-de-ai.md) for the full contract.
 
 ### Custom Color Schemes
 
@@ -146,9 +168,11 @@ SYNTAX_KEYWORDS = {
 
 ## Documentation
 
-- **[skill/SKILL.md](skill/SKILL.md)** — Agent skill: conversion commands and configuration schema
+- **[skill/SKILL.md](skill/SKILL.md)** — Agent skill: routing table, conversion/merge/validation commands, and configuration schema
+- **[skill/references/mode-slide-de-ai.md](skill/references/mode-slide-de-ai.md)** — 簡報去 AI 味 rewrite mode contract
 - **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** — Common issues and solutions
 - **[SYNTAX.md](SYNTAX.md)** — Full markdown syntax reference
+- **[docs/adr/](docs/adr/)** — Architecture decision records
 - **[examples/](examples/)** — Sample markdown and config files
 
 ## Requirements

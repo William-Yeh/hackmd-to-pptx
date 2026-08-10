@@ -46,7 +46,7 @@ def split_frontmatter(text: str) -> tuple[str | None, str]:
 
 
 def _is_fence_line(line: str) -> bool:
-    """Triple-backtick fence open/close. Matches convert.py:413."""
+    """Triple-backtick fence open/close. Matches `convert.split_outside_fences`."""
     return line.lstrip().startswith("```")
 
 

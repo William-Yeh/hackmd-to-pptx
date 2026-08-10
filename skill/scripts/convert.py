@@ -634,7 +634,9 @@ def split_outside_fences(text, separator):
     would both invent a slide boundary and tear the fence in half — which
     silently drops the block, since the parser never sees a closing fence.
 
-    Recognizes ``` fences only, matching `parse_slide` and SYNTAX.md.
+    Recognizes ``` fences only, matching `parse_slide`. SYNTAX.md
+    "Separators Inside Code Fences" is the normative statement; `~~~` is
+    deliberately unsupported, so a separator inside one still splits.
     """
     parts = []
     current = []
@@ -686,11 +688,16 @@ def parse_markdown(content):
         
         for i, slide_content in enumerate(sub_slides):
             slide = parse_slide(slide_content.strip())
-            
+
             # Skip empty slides
             if not slide['title'] and not slide['content']:
                 continue
-            
+
+            # Keep the raw text so consumers that need the source (the deck
+            # validator) read it from the parser rather than re-deriving slide
+            # boundaries and disagreeing about which slides exist.
+            slide['source'] = slide_content.strip()
+
             # Determine if this is a section slide
             if i == 0 and slide['title'] and slide['title'].startswith('# '):
                 current_section = slide['title'].lstrip('# ').strip()

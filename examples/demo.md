@@ -77,6 +77,20 @@ print(message)  # Output: Hello, World!
       return result
 ```
 
+----
+
+## Separators Inside Code
+
+Markup samples survive conversion — the `---` below is code, not a slide separator:
+
+```yaml
+service: api
+---
+replicas: 3
+```
+
+This whole slide stays one slide.
+
 ---
 
 # Conclusion

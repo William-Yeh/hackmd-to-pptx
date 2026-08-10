@@ -1,6 +1,6 @@
 ---
 name: hackmd-to-pptx
-description: Use when converting HackMD/Marp markdown slides to PowerPoint presentations, or when merging multiple HackMD/Marp decks into one combined deck.
+description: Use when converting HackMD/Marp markdown slides to PowerPoint presentations, when merging multiple HackMD/Marp decks into one combined deck, or when asked for 簡報去 AI 味 — rewriting an AI-assisted deck to sound naturally spoken.
 license: MIT
 compatibility: Requires Python 3.9+, uv
 metadata:
@@ -11,6 +11,17 @@ metadata:
 # HackMD to PowerPoint Converter
 
 Convert HackMD/Marp-style markdown slides to professional PowerPoint presentations.
+
+## Routing
+
+| Request | Action |
+|---|---|
+| Convert a deck to `.pptx` | `scripts/convert.py` — see **Invocation** |
+| Combine several decks | `scripts/merge.py` — see **Merging Multiple Decks** |
+| Check a deck's structure | `scripts/validate_deck.py` — see **Validating a Deck** |
+| Contains `簡報去 AI 味` | Read `references/mode-slide-de-ai.md` and follow it |
+
+`簡報去 AI 味` is the explicit trigger for the rewrite mode; only that request routes there. Conversion and merge requests keep their existing behavior and never rewrite prose — a deck is only rewritten when the user asks for it by name.
 
 ## Invocation
 
@@ -23,6 +34,8 @@ uv run scripts/convert.py input.md output.pptx
 # Output name defaults to input.pptx
 uv run scripts/convert.py presentation.md
 ```
+
+`---`/`----` lines inside ` ``` ` fenced code blocks are treated as code by both `convert.py` and `merge.py`, so markup samples don't split the deck. `~~~` fences are not recognized — see SYNTAX.md "Separators Inside Code Fences".
 
 ### Merging Multiple Decks
 
@@ -45,7 +58,26 @@ The first input's frontmatter (theme, paginate, etc.) is preserved; `--title` ov
 **Input requirements:**
 - Decks with content *before* their first H1 are rejected; remove the preamble or move the title to the top.
 - Empty files are rejected.
-- `---` lines inside fenced code blocks are preserved (they are not treated as slide separators).
+- `---` lines inside fenced code blocks are preserved (see **Basic Conversion**).
+
+### Validating a Deck
+
+Check any deck — hand-written, merged, or rewritten — for structural problems the converter would otherwise accept silently:
+
+```bash
+uv run scripts/validate_deck.py deck.md
+```
+
+Exits `0` when clean, `1` on findings (printed to stderr), `2` when the deck can't be read or the arguments are wrong. A missing file never exits `1` — that code means the deck has problems, not that you mistyped a path. Two checks run on a single deck:
+
+| Code | Meaning |
+|---|---|
+| `EDITORIAL_MARKER_IN_DECK` | `[需要案例]` reached audience-facing content; it belongs in the rewrite comparison only |
+| `NOTE_NOT_TERMINAL` | A heading, table, or fence sits below `note:`. `parse_slide` folds everything after `note:` into the note, so that content is narrated instead of displayed — silent data loss the converter never reports |
+
+To compare a rewrite against its source, use `validate_rewrite(before, after)`, which adds `PROTECTED_DATA_LOST`, `PROTECTED_DATA_INVENTED`, `QUOTATION_ALTERED`, and `QUOTATION_INVENTED`.
+
+Coverage is partial by design: names, product names, non-numeric table cells, and ASCII `"…"` quotations are not machine-checked. A clean report means nothing was *found*, not that nothing was lost. See `references/mode-slide-de-ai.md`.
 
 ## Configuration
 

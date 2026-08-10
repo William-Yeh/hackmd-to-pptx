@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from convert import parse_slide, parse_markdown
 
 
@@ -194,7 +196,10 @@ class TestSeparatorsInsideCodeFences:
         md = "## Config\n\n```yaml\na: 1\n---\nb: 2\n```"
         blocks = [c for c in parse_markdown(md)[0]["content"] if c["type"] == "codeblock"]
         assert len(blocks) == 1
-        assert blocks[0]["content"] == "a: 1\n---\nb: 2"
+        # The separator stays *inside* the block: the lines it would have split
+        # apart are still contiguous in one code block.
+        assert "---" in blocks[0]["content"]
+        assert blocks[0]["content"].splitlines() == ["a: 1", "---", "b: 2"]
 
     def test_real_separators_still_split_around_a_fence(self):
         md = "# One\n\n```yaml\n---\n```\n\n---\n\n# Two"
@@ -204,6 +209,3 @@ class TestSeparatorsInsideCodeFences:
     def test_separator_between_two_fences_still_splits(self):
         md = "# One\n\n```py\nx = 1\n```\n\n---\n\n```py\ny = 2\n```\n\n# Two"
         assert len(parse_markdown(md)) == 2
-
-
-from pathlib import Path

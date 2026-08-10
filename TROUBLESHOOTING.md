@@ -413,7 +413,7 @@ https://example.com  # Plain URL (not a markdown link)
 pip install --user python-pptx lxml PyYAML
 ```
 
-See SETUP.md for detailed installation instructions.
+See README.md for detailed installation instructions.
 
 ### "No such file or directory"
 
@@ -532,18 +532,54 @@ See SETUP.md for detailed installation instructions.
    Content optional but title required.
    ```
 
-3. **YAML frontmatter not stripped**
+3. **A leading `---` meant as a section break**
 
-   If markdown starts with `---` frontmatter, it might be incorrectly parsed:
+   The first `---` pair is YAML frontmatter and is stripped before parsing, so a deck that opens with `---` intending a section break loses it. Frontmatter itself works fine — keep it, and start your content with a heading:
 
-   Solution: Remove frontmatter or use `----` instead:
    ```markdown
    ---
    title: My Presentation
    ---
 
-   # First Slide  # This might be skipped
+   # First Slide
    ```
+
+4. **A separator inside a code fence (fixed in v1.3.1+)**
+
+   Older versions split on `---`/`----` without checking for code fences, so a separator inside a fenced block produced **an extra slide and a vanished code block** — the fence lost its closing marker and everything after it was swallowed as unterminated code:
+
+   ```markdown
+   ## Config
+
+   ```yaml
+   service: api
+   ---
+   replicas: 3
+   ```
+   ```
+
+   That deck used to render as two slides with the YAML gone. It now renders as one slide with the code intact. If you see phantom slides or disappearing code blocks, upgrade. Note `~~~` fences are still not recognized — use ` ``` `.
+
+## Validation Findings
+
+`validate_deck.py` reports structural problems the converter would otherwise accept silently:
+
+```bash
+uv run skill/scripts/validate_deck.py deck.md
+```
+
+| Code | Meaning | Fix |
+|---|---|---|
+| `EDITORIAL_MARKER_IN_DECK` | `[需要案例]` reached audience-facing content | Remove it; the marker belongs in the rewrite comparison only |
+| `NOTE_NOT_TERMINAL` | A heading, table, or fence sits below `note:` | Move it above the `note:` block — anything after `note:` is narrated, not displayed |
+| `PROTECTED_DATA_LOST` | A URL, date, number, or code span vanished in a rewrite | Restore the value; fix the deck, never the checker |
+| `PROTECTED_DATA_INVENTED` | One appeared that is not in the source | Remove it — the mode must not fabricate figures |
+| `QUOTATION_ALTERED` | A 「…」 quotation changed or was dropped | Restore the original wording |
+| `QUOTATION_INVENTED` | A quotation appeared that is not in the source | Remove it |
+
+The last four require a before/after pair via `validate_rewrite(before, after)`.
+
+**A clean report is not a clearance.** Names, product names, non-numeric table cells, and ASCII `"…"` quotations are not machine-checked — re-read those yourself. See [docs/adr/0002](docs/adr/0002-deterministic-checks-vs-judgment.md).
 
 ## Slide Master Issues
 
@@ -681,4 +717,4 @@ pip install --user lxml
    - Include Python version: `python3 --version`
    - Include OS: macOS/Windows/Linux version
 
-See SETUP.md for installation help and SYNTAX.md for markdown reference.
+See README.md for installation help and SYNTAX.md for markdown reference.
